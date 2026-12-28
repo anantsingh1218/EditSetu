@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createApi } from './server/api.ts';
+import { loadSampleData } from './server/samples.ts';
 import { createMemoryStore } from './server/store.ts';
 
 // Load .env when it exists. On Cloud Run the values come from the service.
@@ -11,7 +12,7 @@ const port = Number(process.env.PORT) || 3000;
 const app = express();
 app.disable('x-powered-by');
 
-app.use('/api', createApi(createMemoryStore()));
+app.use('/api', createApi(createMemoryStore(await loadSampleData())));
 
 if (process.env.NODE_ENV === 'production') {
   // Production: serve the built frontend from dist.

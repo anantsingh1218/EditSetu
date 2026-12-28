@@ -1,40 +1,35 @@
 import type { Identity } from '../identity.ts';
-import type { Brief, Editor, Reel } from '../types.ts';
+import type { Brief, Editor, Reel, ReelAnalysis } from '../types.ts';
 import { useApi } from '../useApi.ts';
+import { Details, EditorDetails } from './EditorDetails.tsx';
+import { EditorRequest } from './hire/EditorRequest.tsx';
 import { Message } from './Message.tsx';
 
 interface Props {
   identity: Identity;
 }
 
-// Shows prices the Indian way, for example ₹1,50,000.
-const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-
 export function MyProfile({ identity }: Props) {
   const profile = useApi<Editor>(`/api/editors/${encodeURIComponent(identity.id)}`, identity);
   if (profile.status === 'loading') return <Message title="Loading your profile…" />;
   if (profile.status === 'error') return <Message title="Your profile did not load" text={profile.message} />;
 
-  const editor = profile.data;
-  const rows = [
-    ['Name', editor.name],
-    ['City', editor.city],
-    ['Languages', editor.languages.join(', ')],
-    ['Software', editor.software.join(', ')],
-    ['Starting rate', rupees.format(editor.startingRate)],
-    ['Turnaround', `${editor.turnaroundDays} ${editor.turnaroundDays === 1 ? 'day' : 'days'}`],
-    ['Available', editor.available ? 'Yes' : 'No'],
-  ];
+  return <EditorDetails editor={profile.data} />;
+}
 
+function ReelDetails({ analysis }: { analysis: ReelAnalysis | null }) {
+  if (!analysis) return <p className="py-3 text-cream/80">Not analysed yet</p>;
   return (
-    <dl className="divide-y divide-cream/15">
-      {rows.map(([label, value]) => (
-        <div key={label} className="grid grid-cols-[8rem_1fr] gap-4 py-3">
-          <dt className="text-cream/80">{label}</dt>
-          <dd className="font-semibold">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <Details
+      rows={[
+        ['Niche', analysis.niche],
+        ['Styles', analysis.styles.join(', ')],
+        ['Pacing', analysis.pacing],
+        ['Captions', analysis.captionStyle],
+        ['Mood', analysis.mood],
+        ['Summary', analysis.summary],
+      ]}
+    />
   );
 }
 
@@ -48,8 +43,19 @@ export function MyReels({ identity }: Props) {
   return (
     <ul className="divide-y divide-cream/15">
       {reels.data.map((reel) => (
-        <li key={reel.id} className="py-4 font-semibold">
-          {reel.title}
+        <li key={reel.id} className="grid gap-5 py-6 sm:grid-cols-[15rem_1fr] sm:gap-8">
+          <video
+            src={reel.videoUrl}
+            aria-label={reel.title}
+            controls
+            playsInline
+            preload="metadata"
+            className="mx-auto aspect-[9/16] w-full max-w-60 rounded-2xl bg-indigo-raised"
+          />
+          <div>
+            <h2 className="mb-2 text-2xl">{reel.title}</h2>
+            <ReelDetails analysis={reel.analysis} />
+          </div>
         </li>
       ))}
     </ul>
@@ -64,12 +70,9 @@ export function Requests({ identity }: Props) {
     return <Message title="No requests yet" text="When a creator wants to hire you, their request will appear here." />;
   }
   return (
-    <ul className="divide-y divide-cream/15">
-      {requests.data.map((brief) => (
-        <li key={brief.id} className="py-4">
-          <p>{brief.content}</p>
-          <p className="mt-1 font-semibold">{rupees.format(brief.offerPrice)}</p>
-        </li>
+    <ul className="grid gap-5">
+      {[...requests.data].reverse().map((brief) => (
+        <EditorRequest key={brief.id} identity={identity} request={brief} />
       ))}
     </ul>
   );

@@ -1,4 +1,5 @@
 // Checks the role rules through real HTTP calls. This data exists only in tests.
+import './no-network.ts';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
@@ -12,15 +13,16 @@ const creatorB = 'b'.repeat(32);
 
 const editor = (id: string): Editor => ({
   id, name: `Name ${id}`, city: 'Pune', languages: ['Hindi'], software: ['Premiere Pro'],
-  startingRate: 1000, turnaroundDays: 2, available: true,
+  startingRate: 1000, turnaroundDays: 2, available: true, isSample: true,
 });
 const reel = (id: string, editorId: string): Reel => ({ id, editorId, videoUrl: '/x.mp4', title: id, analysis: null });
 const job = (id: string): Job => ({
-  id, transcript: 'test', niche: 'food', styles: [], pacing: 'fast', length: '30 seconds',
+  id, transcript: 'test', language: 'English', niche: 'food', styles: [], pacing: 'fast', length: '30 seconds',
   platform: 'Instagram', deadline: '2027-01-31', languages: ['Hindi'],
 });
 const brief = (id: string, jobId: string, editorId: string): Brief => ({
-  id, jobId, editorId, content: id, offerPrice: 1000, revisions: 1, status: 'sent',
+  id, jobId, editorId, editorName: `Name ${editorId}`, content: {} as Brief['content'],
+  translation: null, translationStatus: 'not needed', offerPrice: 1000, revisions: 1, status: 'sent',
 });
 
 const app = express();
@@ -60,7 +62,9 @@ test('callers without a valid role and ID are refused', async () => {
 });
 
 test('only creators see the feed', async () => {
-  assert.deepEqual(ids((await get('/feed', 'creator', creatorA)).body), ['r1', 'r2']);
+  const { body } = await get('/feed', 'creator', creatorA);
+  assert.deepEqual(ids(body), ['r1', 'r2']);
+  assert.deepEqual(body[1].editor, editor('e2')); // each reel comes with its own editor
   assert.equal((await get('/feed', 'editor', 'e1')).status, 403);
 });
 

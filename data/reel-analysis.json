@@ -1,0 +1,64 @@
+{
+  "reel-food": {
+    "model": "gemini-3.5-flash-lite",
+    "analysedAt": "2026-12-27T20:56:37.071Z",
+    "analysis": {
+      "niche": "street food",
+      "styles": [
+        "bold captions",
+        "quick cuts",
+        "centered text"
+      ],
+      "pacing": "fast",
+      "captionStyle": "yellow bold uppercase text in the center of the screen",
+      "mood": "energetic",
+      "summary": "A fast-paced montage of street food markets with quick cuts between different vendors, accompanied by bold centered text captions highlighting food characteristics."
+    }
+  },
+  "reel-travel": {
+    "model": "gemini-3.5-flash-lite",
+    "analysedAt": "2026-12-27T20:56:53.506Z",
+    "analysis": {
+      "niche": "travel",
+      "styles": [
+        "dissolve transitions",
+        "simple captions"
+      ],
+      "pacing": "slow",
+      "captionStyle": "white text centered at the bottom reading \"Slow days in India\"",
+      "mood": "calm and scenic",
+      "summary": "This video shows peaceful travel clips from India with slow dissolve transitions and simple captions."
+    }
+  },
+  "reel-gym": {
+    "model": "gemini-3.5-flash-lite",
+    "analysedAt": "2026-12-27T20:57:06.674Z",
+    "analysis": {
+      "niche": "fitness",
+      "styles": [
+        "bold captions",
+        "fast cuts",
+        "centered text"
+      ],
+      "pacing": "fast",
+      "captionStyle": "bold white capital letters in the center of the screen displaying single motivational words",
+      "mood": "energetic and intense",
+      "summary": "A fast-paced workout video showing different people exercising in gyms with bold motivational text changing on screen with each clip."
+    }
+  },
+  "reel-tech": {
+    "model": "gemini-3.5-flash-lite",
+    "analysedAt": "2026-12-27T20:57:19.015Z",
+    "analysis": {
+      "niche": "technology",
+      "styles": [
+        "simple text overlay",
+        "quick cuts"
+      ],
+      "pacing": "fast",
+      "captionStyle": "white text in a black box",
+      "mood": "focused",
+      "summary": "The video shows close-up shots of people using laptops with simple text overlays describing work activities."
+    }
+  }
+}

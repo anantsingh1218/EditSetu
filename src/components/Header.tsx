@@ -13,8 +13,8 @@ interface Props {
 export function Header({ role, onRoleChange }: Props) {
   return (
     <header className="border-b border-cream/15">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="font-display text-3xl leading-none font-bold">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-8 sm:py-4">
+        <p className="font-display text-2xl leading-none sm:text-3xl font-bold">
           Edit<span className="text-marigold">Setu</span>
         </p>
         <div role="group" aria-label="Choose your role" className="grid grid-cols-2 rounded-full bg-indigo-raised p-1">
@@ -24,7 +24,7 @@ export function Header({ role, onRoleChange }: Props) {
               type="button"
               aria-pressed={role === option.role}
               onClick={() => onRoleChange(option.role)}
-              className="min-h-12 rounded-full px-5 font-semibold whitespace-nowrap aria-pressed:bg-cream aria-pressed:text-indigo-night"
+              className="min-h-12 rounded-full px-2.5 text-base font-semibold sm:px-5 sm:text-lg whitespace-nowrap aria-pressed:bg-cream aria-pressed:text-indigo-night"
             >
               {option.label}
             </button>

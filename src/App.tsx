@@ -15,11 +15,16 @@ export function App() {
   }
 
   return (
-    <>
+    // The creator view fills exactly one screen, so that each reel is full height.
+    <div className={role === 'creator' ? 'flex h-dvh flex-col' : undefined}>
       <Header role={role} onRoleChange={changeRole} />
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-12 sm:px-8 lg:pt-12">
-        {role === 'creator' ? <CreatorView creatorId={creatorId} /> : <EditorView />}
-      </main>
-    </>
+      {role === 'creator' ? (
+        <CreatorView creatorId={creatorId} />
+      ) : (
+        <main className="mx-auto w-full max-w-6xl px-4 pt-6 pb-12 sm:px-8 lg:pt-12">
+          <EditorView />
+        </main>
+      )}
+    </div>
   );
 }
