@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { after, test } from 'node:test';
 import express from 'express';
-import { createApi } from '../server/api.ts';
+import { createApi, setBounded } from '../server/api.ts';
 import { draftBrief, plainBrief, readBrief } from '../server/brief.ts';
 import { SAMPLE_EDITORS } from '../server/samples.ts';
 import { createMemoryStore } from '../server/store.ts';
@@ -96,6 +96,15 @@ test('a failed translation gives null', async () => {
   assert.equal((await translateBrief(original, 'Telugu', good))?.language, 'Telugu');
 });
 
+test('setBounded keeps only the newest items up to the limit', () => {
+  const cache = new Map<string, number>();
+  setBounded(cache, 'a', 1, 2);
+  setBounded(cache, 'b', 2, 2);
+  setBounded(cache, 'a', 1, 2); // refresh "a" so "b" is now the oldest
+  setBounded(cache, 'c', 3, 2);
+  assert.deepEqual([...cache.keys()], ['a', 'c']);
+});
+
 // The rest goes through real HTTP calls.
 let draftCalls = 0;
 let translateCalls = 0;
@@ -133,14 +142,20 @@ const request = (jobId: string, changes: object = {}) => ({
   jobId, editorId: 'sample-food', content: original, offerPrice: 1500, revisions: 2, ...changes,
 });
 
-test('only the owner can draft, and a draft is made once for each job', async () => {
+test('only the owner can draft for an available editor, and a draft is made once for each job', async () => {
   const jobId = await newJob();
   const url = `/my/jobs/${jobId}/brief`;
-  assert.equal((await call(url, 'creator', stranger, {})).status, 404);
-  assert.equal((await call(url, 'editor', 'sample-food', {})).status, 403);
+  assert.equal((await call(url, 'creator', stranger, { editorId: 'sample-food' })).status, 404);
+  assert.equal((await call(url, 'editor', 'sample-food', { editorId: 'sample-food' })).status, 403);
+  assert.equal((await call(url, 'creator', owner, {})).status, 404);
+  assert.equal((await call(url, 'creator', owner, { editorId: 'nobody' })).status, 404);
+  assert.equal((await call(url, 'creator', owner, { editorId: 'away' })).status, 409);
   assert.equal(draftCalls, 0);
-  await Promise.all([call(url, 'creator', owner, {}), call(url, 'creator', owner, {})]);
-  assert.equal((await call(url, 'creator', owner, {})).body.sections.deadline.text, '5 Jan 2099');
+  await Promise.all([
+    call(url, 'creator', owner, { editorId: 'sample-food' }),
+    call(url, 'creator', owner, { editorId: 'sample-food' }),
+  ]);
+  assert.equal((await call(url, 'creator', owner, { editorId: 'sample-food' })).body.sections.deadline.text, '5 Jan 2099');
   assert.equal(draftCalls, 1);
 });
 
@@ -209,4 +224,26 @@ test('English editors need no translation, and a failed one still sends', async 
   assert.equal(failed.status, 201);
   assert.equal(failed.body.translationStatus, 'failed');
   assert.deepEqual(failed.body.content, original);
+
+  // Only the owner or chosen editor can retry a failed translation.
+  const retryUrl = `/my/requests/${failed.body.id}/translate`;
+  assert.equal((await call(retryUrl, 'creator', stranger, {})).status, 404);
+  assert.equal((await call(retryUrl, 'editor', 'sample-gym', {})).status, 404);
+
+  const beforeRetry = translateCalls;
+  const [firstRetry, secondRetry] = await Promise.all([
+    call(retryUrl, 'editor', 'sample-food', {}),
+    call(retryUrl, 'creator', owner, {}),
+  ]);
+  assert.equal(firstRetry.status, 200);
+  assert.equal(secondRetry.status, 200);
+  assert.equal(firstRetry.body.translationStatus, 'ready');
+  assert.equal(firstRetry.body.translation.language, 'Telugu');
+  assert.equal(translateCalls, beforeRetry + 1); // concurrent retries share one Gemini call
+
+  // Retrying again once ready returns the saved brief without calling Gemini.
+  const alreadyReady = await call(retryUrl, 'editor', 'sample-food', {});
+  assert.equal(alreadyReady.status, 200);
+  assert.equal(alreadyReady.body.translationStatus, 'ready');
+  assert.equal(translateCalls, beforeRetry + 1);
 });

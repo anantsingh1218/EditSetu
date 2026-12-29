@@ -11,7 +11,10 @@
     "noUnusedParameters": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src", "server", "tests", "server.ts", "vite.config.ts"]
 }

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { checkAnalysis, loadAnalyses, saveAnalyses } from '../server/analysis.ts';
 import { getModels } from '../server/config.ts';
-import { analyzeReel, classifyError, type GeminiClient } from '../server/gemini.ts';
+import { analyzeReel, askOnce, classifyError, type GeminiClient } from '../server/gemini.ts';
 import { SAMPLE_EDITORS, SAMPLE_REELS } from '../server/samples.ts';
 
 const main = 'gemini-helium';
@@ -141,4 +141,28 @@ test('each sample editor is marked as a sample and has one reel with a real vide
     assert.equal(reels.length, 1);
     assert.ok(existsSync(path.join('public', reels[0].videoUrl)));
   }
+});
+
+test('askOnce falls back across models once each and stops on success', async () => {
+  const asked: string[] = [];
+  const answer = await askOnce('sys', {}, 'in', async (model, _sys, _schema, _input, timeoutMs) => {
+    asked.push(model);
+    assert.ok(timeoutMs > 0 && timeoutMs <= 20_000);
+    if (model !== lite) throw daily;
+    return '{"ok":true}';
+  });
+  assert.equal(answer, '{"ok":true}');
+  assert.deepEqual(asked, [main, hydrogen, lite]);
+});
+
+test('askOnce throws a clear error when every model fails', async () => {
+  const asked: string[] = [];
+  await assert.rejects(
+    askOnce('sys', {}, 'in', async (model) => {
+      asked.push(model);
+      throw new Error('busy');
+    }),
+    /All Gemini models failed after 3 tries/,
+  );
+  assert.deepEqual(asked, [main, hydrogen, lite]);
 });

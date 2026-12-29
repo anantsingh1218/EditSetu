@@ -133,12 +133,17 @@ export function classifyError(error: unknown): { kind: 'daily' | 'minute' | 'oth
   return { kind: 'minute', waitMs: ((seconds || 60) + 1) * 1000 };
 }
 
-const ONCE_TIMEOUT_MS = 20_000; // someone is waiting, and there is always a simple answer ready
+const ONCE_TIMEOUT_MS = 20_000; // total time budget while someone is waiting
 
-// Asks the main model one time, with text only. The caller has a replacement for failures.
-export async function askOnce(instructions: string, schema: object, input: string): Promise<string> {
-  const [model] = getModels();
-  console.log(`  Calling ${model}`);
+export type AskTextModel = (
+  model: string,
+  instructions: string,
+  schema: object,
+  input: string,
+  timeoutMs: number,
+) => Promise<string>;
+
+const askTextGemini: AskTextModel = async (model, instructions, schema, input, timeoutMs) => {
   const interaction = await connect().interactions.create(
     {
       model,
@@ -148,12 +153,38 @@ export async function askOnce(instructions: string, schema: object, input: strin
       generation_config: { thinking_level: 'low' },
       store: false,
     },
-    { timeout: ONCE_TIMEOUT_MS, maxRetries: 0 },
+    { timeout: timeoutMs, maxRetries: 0 },
   );
   if (interaction.status !== 'completed' || !interaction.output_text) {
     throw new Error(`The model gave no full answer (status: ${interaction.status}).`);
   }
   return interaction.output_text;
+};
+
+// Tries each model once, with text only, within one shared time budget.
+// The caller has a plain replacement if every model fails.
+export async function askOnce(
+  instructions: string,
+  schema: object,
+  input: string,
+  call: AskTextModel = askTextGemini,
+): Promise<string> {
+  const deadline = Date.now() + ONCE_TIMEOUT_MS;
+  const failures: string[] = [];
+
+  for (const model of getModels()) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1_000) break;
+
+    console.log(`  Calling ${model}`);
+    try {
+      return await call(model, instructions, schema, input, remaining);
+    } catch (error) {
+      failures.push(`${model}: ${describeError(error)}`);
+      console.warn(`  Failed. ${failures.at(-1)}`);
+    }
+  }
+  throw new Error(`All Gemini models failed after ${failures.length} tries.`);
 }
 
 // Tries each model in order until one gives a correct answer.

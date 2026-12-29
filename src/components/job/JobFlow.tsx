@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Identity } from '../../identity.ts';
+import type { JobStartMode } from '../../navigation.ts';
 import { sendApi } from '../../sendApi.ts';
 import type { Speech } from '../../speech.ts';
 import type { Job, JobDescription, JobDetails } from '../../types.ts';
 import { DescribeStep } from './DescribeStep.tsx';
-import { StepTitle, plainButton } from './parts.tsx';
+import { BackButton, StepTitle, plainButton, quiet } from '../parts.tsx';
 import { QuestionStep, type AskedField } from './QuestionStep.tsx';
 import { SummaryStep } from './SummaryStep.tsx';
 
 interface Props {
   identity: Identity;
+  startText?: string; // an example or search query, put in the typing box
+  startMode?: JobStartMode;
   onSaved: (job: Job) => void;
   onBack: () => void;
 }
@@ -22,11 +25,11 @@ type Step =
 
 const ASKED_FIELDS: AskedField[] = ['length', 'platform', 'deadline'];
 
-export function JobFlow({ identity, onSaved, onBack }: Props) {
+export function JobFlow({ identity, startText = '', startMode, onSaved, onBack }: Props) {
   const [step, setStep] = useState<Step>({ name: 'describe' });
   // Kept here, not in a step, so a failure never loses the recording or the text.
   const [speech, setSpeech] = useState<Speech | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(startText);
   const [problem, setProblem] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
 
@@ -80,19 +83,14 @@ export function JobFlow({ identity, onSaved, onBack }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-xl px-4 pt-4 pb-12">
-      <button
-        type="button"
-        onClick={step.name === 'summary' && step.byHand ? () => setStep({ name: 'describe' }) : onBack}
-        className="mb-4 min-h-12 pr-4 font-semibold underline underline-offset-4"
-      >
-        {step.name === 'summary' && step.byHand ? '← Back' : '← Back to reels'}
-      </button>
+    <div className="mx-auto max-w-2xl px-4 pt-3 pb-12 sm:px-8 lg:pt-8">
+      <BackButton onClick={step.name === 'summary' && step.byHand ? () => setStep({ name: 'describe' }) : onBack} />
 
       {step.name === 'describe' && (
         <DescribeStep
           speech={speech}
           text={text}
+          startMode={startMode}
           problem={problem}
           onSpeech={setSpeech}
           onText={setText}
@@ -105,7 +103,7 @@ export function JobFlow({ identity, onSaved, onBack }: Props) {
       {step.name === 'sending' && (
         <>
           <StepTitle>Understanding your job…</StepTitle>
-          <p className="mt-2 text-cream/80">This usually takes a few seconds. When it is busy, it can take a few minutes.</p>
+          <p className={`mt-2 ${quiet}`}>This usually takes a few seconds. When it is busy, it can take a few minutes.</p>
           <button type="button" onClick={cancel} className={`${plainButton} mt-6`}>
             Cancel
           </button>
