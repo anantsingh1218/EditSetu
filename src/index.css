@@ -1,17 +1,44 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-indigo-night: #201c38;
-  --color-indigo-raised: #2d2850;
-  --color-cream: #fbf7ef;
-  --color-marigold: #f4a926;
-  --font-sans: 'Mukta', system-ui, sans-serif;
-  --font-display: 'Baloo 2', 'Mukta', system-ui, sans-serif;
+  --color-indigo-night: #201c38; /* text, and the reel area */
+  --color-indigo-soft: #ece9f6; /* selected items */
+  --color-cream: #fbf7ef; /* page background */
+  --color-white: #ffffff; /* card & input surfaces */
+  --color-marigold: #f4a926; /* main buttons, always with dark indigo text */
+  --font-sans: 'Mukta', 'Noto Sans Telugu', system-ui, sans-serif;
+  --font-display: 'Baloo 2', 'Mukta', 'Noto Sans Telugu', system-ui, sans-serif;
+}
+
+/* Deep midnight indigo dark theme triggered via <html data-theme="dark"> */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-cream: #13111f;
+  --color-white: #1c1930;
+  --color-indigo-soft: #282342;
+  --color-indigo-night: #f4f1ea;
+  --color-marigold: #f5b038;
+}
+
+@keyframes float-orb {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
 }
 
 @layer base {
   body {
-    @apply min-h-dvh bg-indigo-night font-sans text-lg text-cream antialiased;
+    @apply min-h-dvh bg-cream font-sans text-lg text-indigo-night antialiased transition-colors duration-200;
+    /* Subtle warm dot grid over the cream canvas for depth */
+    background-image: radial-gradient(rgba(32, 28, 56, 0.055) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  [data-theme='dark'] body {
+    background-image: radial-gradient(rgba(244, 241, 234, 0.065) 1px, transparent 1px);
   }
   h1,
   h2 {
@@ -20,8 +47,38 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  button,
+  a,
+  select,
+  summary {
+    touch-action: manipulation;
+  }
   :focus-visible {
-    outline: 3px solid var(--color-marigold);
+    outline: 3px solid var(--focus-ring, var(--color-indigo-night));
     outline-offset: 3px;
   }
+}
+
+/* Keep crisp dark ink on marigold buttons/badges even in dark mode */
+[data-theme='dark'] .bg-marigold,
+[data-theme='dark'] .bg-marigold\/90,
+[data-theme='dark'] .bg-marigold\/80 {
+  color: #18142b;
+}
+
+.ambient-orb {
+  animation: float-orb 16s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none;
+  }
+}
+
+/* The reel area is always dark, so its focus ring is marigold. */
+@utility reel-area {
+  --focus-ring: var(--color-marigold);
+  background-color: #141124;
+  color: #fbf7ef;
 }

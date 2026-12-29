@@ -8,6 +8,11 @@ node_modules
 
 # Build output
 dist
+data/uploads
+data/local-db.json
+data/local-db.json.tmp
+test-results
+playwright-report
 
 # Logs and system files
 *.log

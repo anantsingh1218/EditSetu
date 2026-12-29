@@ -6,26 +6,27 @@ import { ReelCard } from './ReelCard.tsx';
 interface Props {
   reels: FeedReel[];
   activeIndex: number;
-  onActiveChange: (index: number) => void;
-  onOpenProfile: (editorId: string) => void;
-  onHire: (editorId: string) => void;
+  onActiveChange: (reelId: string) => void;
+  onOpenProfile: (reel: FeedReel) => void;
+  onHire: (reel: FeedReel) => void;
   returning: boolean; // true when coming back from a profile or a brief
 }
 
 export function ReelFeed({ reels, activeIndex, onActiveChange, onOpenProfile, onHire, returning }: Props) {
   const reducedMotion = useReducedMotion();
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const initialRef = useRef({ activeIndex, returning });
 
   // When the feed opens again, go straight back to the same reel.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current!;
-    scroller.scrollTop = activeIndex * scroller.clientHeight;
-    if (returning) {
-      scroller.children[activeIndex]
+    const { activeIndex: start, returning: focusProfile } = initialRef.current;
+    scroller.scrollTop = start * scroller.clientHeight;
+    if (focusProfile) {
+      scroller.children[start]
         ?.querySelector<HTMLElement>('[data-open-profile]')
         ?.focus({ preventScroll: true });
     }
-    // Runs only once, when the feed appears.
   }, []);
 
   // The reel that fills most of the feed is the active one.
@@ -34,7 +35,7 @@ export function ReelFeed({ reels, activeIndex, onActiveChange, onOpenProfile, on
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) onActiveChange([...scroller.children].indexOf(entry.target));
+          if (entry.isIntersecting) onActiveChange(reels[[...scroller.children].indexOf(entry.target)].id);
         }
       },
       { root: scroller, threshold: 0.6 },
@@ -61,7 +62,12 @@ export function ReelFeed({ reels, activeIndex, onActiveChange, onOpenProfile, on
         event.preventDefault();
         const top = Math.min(Math.max(target, 0), reels.length - 1) * scroller.clientHeight;
         scroller.scrollTo({ top, behavior: reducedMotion ? 'instant' : 'smooth' });
-      } else if (event.key === ' ' && document.activeElement === document.body) {
+      } else if (
+        event.key === ' ' &&
+        (document.activeElement === document.body ||
+          document.activeElement === scroller ||
+          document.activeElement?.id === 'main-content')
+      ) {
         // When a button has focus, Space already presses that button.
         event.preventDefault();
         scroller.children[activeIndex]?.querySelector('button')?.click();
@@ -82,8 +88,8 @@ export function ReelFeed({ reels, activeIndex, onActiveChange, onOpenProfile, on
           reel={reel}
           isActive={index === activeIndex}
           isNext={index === activeIndex + 1}
-          onOpenProfile={() => onOpenProfile(reel.editorId)}
-          onHire={() => onHire(reel.editorId)}
+          onOpenProfile={() => onOpenProfile(reel)}
+          onHire={() => onHire(reel)}
         />
       ))}
     </div>

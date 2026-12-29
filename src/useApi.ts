@@ -23,7 +23,7 @@ export function useApi<T>(path: string | null, identity?: Identity, refreshKey =
     async function load() {
       try {
         const headers: Record<string, string> = role && id ? { 'X-Role': role, 'X-User-Id': id } : {};
-        const response = await fetch(url, { headers, signal: controller.signal });
+        const response = await fetch(url, { headers, credentials: 'same-origin', signal: controller.signal });
         const body = await response.json();
         if (!response.ok) throw new Error(body.error);
         if (!controller.signal.aborted) setState({ status: 'ready', data: body as T });

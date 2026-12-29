@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { addDays, todayInIndia } from '../../dates.ts';
 import type { JobTexts } from '../../types.ts';
-import { StepTitle, fieldBox, mainButton, plainButton } from './parts.tsx';
+import { StepTitle, fieldBox, mainButton, plainButton } from '../parts.tsx';
 
 export type AskedField = 'length' | 'platform' | 'deadline';
 
@@ -68,6 +68,8 @@ export function QuestionStep({ field, texts, onAnswer }: Props) {
         <div className="flex items-end gap-3">
           <input
             id="answer"
+            name="answer"
+            autoComplete="off"
             type={field === 'deadline' ? 'date' : 'text'}
             min={field === 'deadline' ? todayInIndia() : undefined}
             maxLength={100}

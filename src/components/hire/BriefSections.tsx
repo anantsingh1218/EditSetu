@@ -1,10 +1,12 @@
 import { SECTIONS } from '../../brief.ts';
 import type { Brief, BriefContent } from '../../types.ts';
+import { quiet } from '../parts.tsx';
 
 const STATUS = {
-  sent: ['Waiting for an answer', 'border-2 border-cream/50'],
-  accepted: ['Accepted', 'bg-marigold text-indigo-night'],
-  declined: ['Declined', 'bg-cream text-indigo-night'],
+  sent: ['Waiting for an answer', 'border border-indigo-night/50'],
+  accepted: ['Accepted', 'bg-marigold'],
+  declined: ['Declined', 'bg-indigo-soft'],
+  cancelled: ['Cancelled', 'bg-indigo-soft'],
 } as const;
 
 export function StatusLabel({ status }: { status: Brief['status'] }) {
@@ -18,7 +20,7 @@ export function BriefSections({ content, headings }: { content: BriefContent; he
     <div className="grid gap-4">
       {SECTIONS.filter(([key]) => content[key] !== '').map(([key, title]) => (
         <section key={key}>
-          <h3 className="font-semibold text-cream/80">{headings?.[key] ?? title}</h3>
+          <h3 className={`font-semibold ${quiet}`}>{headings?.[key] ?? title}</h3>
           <p className="whitespace-pre-line">{content[key]}</p>
         </section>
       ))}

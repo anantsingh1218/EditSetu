@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { JobStartMode } from '../../navigation.ts';
 import { toSpeech, type Speech } from '../../speech.ts';
 import { useRecorder } from '../../useRecorder.ts';
 import { MAX_SECONDS } from '../../wav.ts';
-import { Problem, StepTitle, fieldBox, mainButton, plainButton } from './parts.tsx';
+import { Icon } from '../Icon.tsx';
+import { Problem, card, StepTitle, fieldBox, mainButton, plainButton, quiet } from '../parts.tsx';
 
 interface Props {
   speech: Speech | null;
   text: string;
+  startMode?: JobStartMode;
   problem: string | null; // why the last try failed
   onSpeech: (speech: Speech) => void;
   onText: (text: string) => void;
@@ -18,10 +21,26 @@ interface Props {
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-export function DescribeStep({ speech, text, problem, onSpeech, onText, onProblem, onSend, onFillByHand }: Props) {
-  const [isTyping, setIsTyping] = useState(text !== '' && !speech);
+export function DescribeStep({
+  speech,
+  text,
+  startMode,
+  problem,
+  onSpeech,
+  onText,
+  onProblem,
+  onSend,
+  onFillByHand,
+}: Props) {
+  const [isTyping, setIsTyping] = useState((startMode === 'type' || text !== '') && !speech);
   const [isPreparing, setIsPreparing] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement>(null);
   const recorder = useRecorder((recording) => void prepare(recording, 'recording'), onProblem);
+
+  // If the creator clicked "Attach audio" from Explore, focus the upload input right away.
+  useEffect(() => {
+    if (startMode === 'upload') uploadInputRef.current?.focus();
+  }, [startMode]);
 
   async function prepare(file: Blob, source: 'recording' | 'upload') {
     setIsPreparing(true);
@@ -46,7 +65,7 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
   return (
     <>
       <StepTitle>What do you need edited?</StepTitle>
-      <p className="mt-2 text-cream/80">
+      <p className={`mt-2 ${quiet}`}>
         Say it in Hindi, Telugu, English or a mix. Mention the topic, style, length, platform and deadline.
       </p>
 
@@ -73,6 +92,9 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
           </label>
           <textarea
             id="job-text"
+            name="jobText"
+            autoComplete="off"
+            placeholder="For example: A fast 30-second street food reel with bold captions…"
             required
             rows={6}
             maxLength={3000}
@@ -85,20 +107,22 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
               Continue
             </button>
             <button type="button" onClick={() => setIsTyping(false)} className={plainButton}>
+              <Icon name="mic" />
               Use my voice instead
             </button>
           </div>
         </form>
       ) : (
         <div className="mt-6">
-          <div className="rounded-3xl bg-indigo-raised p-6 text-center">
+          <div className={`${card} text-center`}>
             {isRecording ? (
               <>
                 <p role="timer" className="font-display text-5xl font-bold tabular-nums">
                   {clock(recorder.seconds)}
                 </p>
-                <p className="mt-1 text-cream/80">Recording. It stops at {clock(MAX_SECONDS)}.</p>
+                <p className={`mt-1 ${quiet}`}>Recording. It stops at {clock(MAX_SECONDS)}.</p>
                 <button type="button" onClick={recorder.stop} className={`${mainButton} mt-5 w-full sm:w-60`}>
+                  <Icon name="stop" />
                   Stop
                 </button>
               </>
@@ -110,9 +134,11 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
                 <audio src={speech.url} controls aria-label="Your recording" className="mt-3 w-full" />
                 <div className="mt-5 grid gap-3 sm:flex sm:justify-center">
                   <button type="button" disabled={isBusy} onClick={() => onSend('speech')} className={mainButton}>
+                    <Icon name="check" />
                     Use this recording
                   </button>
                   <button type="button" disabled={isBusy} onClick={record} className={plainButton}>
+                    <Icon name="mic" />
                     Re-record
                   </button>
                 </div>
@@ -120,9 +146,10 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
             ) : (
               <>
                 <button type="button" disabled={isBusy} onClick={record} className={`${mainButton} w-full sm:w-60`}>
+                  <Icon name="mic" />
                   {recorder.status === 'asking' ? 'Waiting for the microphone…' : 'Record'}
                 </button>
-                <p className="mt-3 text-cream/80">Up to {MAX_SECONDS} seconds</p>
+                <p className={`mt-3 ${quiet}`}>Up to {MAX_SECONDS} seconds</p>
               </>
             )}
           </div>
@@ -130,10 +157,12 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
           {!isBusy && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label
-                className={`${plainButton} grid cursor-pointer place-items-center has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-marigold`}
+                className={`${plainButton} cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-indigo-night`}
               >
+                <Icon name="upload" />
                 Upload an audio file
                 <input
+                  ref={uploadInputRef}
                   type="file"
                   accept="audio/*,.m4a,.mp3,.wav"
                   className="sr-only"
@@ -152,6 +181,7 @@ export function DescribeStep({ speech, text, problem, onSpeech, onText, onProble
                 }}
                 className={plainButton}
               >
+                <Icon name="write" />
                 Type instead
               </button>
             </div>

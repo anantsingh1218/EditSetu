@@ -1,3 +1,4 @@
+import { MAX_OFFER } from '../src/brief.ts';
 import { isDate } from '../src/dates.ts';
 import type { JobDetails, Pacing } from '../src/types.ts';
 
@@ -30,6 +31,17 @@ export function checkJobDetails(value: unknown): JobDetails {
   if (pacing !== null && !PACING.includes(pacing)) throw new Error('Please check the pace.');
   if (deadline !== null && !isDate(deadline)) throw new Error('Please check the deadline.');
 
+  const isOpen = data.isOpen === true ? true : undefined;
+  let budget: number | null | undefined;
+  if (data.budget !== undefined && data.budget !== null) {
+    if (!Number.isInteger(data.budget) || (data.budget as number) < 1 || (data.budget as number) > MAX_OFFER) {
+      throw new Error('Enter your budget in whole rupees.');
+    }
+    budget = data.budget as number;
+  } else if (data.budget === null) {
+    budget = null;
+  }
+
   // Copy only the known fields, so nothing extra gets through.
   return {
     transcript: transcript.trim(),
@@ -41,5 +53,7 @@ export function checkJobDetails(value: unknown): JobDetails {
     platform: textOrNull(data.platform, 'platform'),
     deadline,
     languages: listOrNull(data.languages, "editor's languages"),
+    ...(isOpen !== undefined ? { isOpen } : {}),
+    ...(budget !== undefined ? { budget } : {}),
   };
 }

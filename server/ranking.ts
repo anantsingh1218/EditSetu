@@ -59,6 +59,7 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 // A missing score counts as the lowest. Equal scores all become 0.
 export function normalise(scores: (number | null)[]): number[] {
   const known = scores.filter((score) => score !== null);
+  if (known.length === 0) return scores.map(() => 0);
   const low = Math.min(...known);
   const range = Math.max(...known) - low;
   return scores.map((score) => (score === null || range === 0 ? 0 : (score - low) / range));
